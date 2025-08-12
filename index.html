@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Time Tracking System</title>
+<style>
+    * {margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif;}
+
+    nav {
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%;
+        background-color: #1a1a1a;
+        display: flex; align-items: center;
+        padding: 10px 20px;
+        box-shadow: 0px 3px 6px rgba(0,0,0,0.2);
+        z-index: 1000;
+    }
+    nav img {height: 40px; margin-right: 15px;}
+    nav h1 {color: #fff; font-size: 1.5rem; flex-grow: 1;}
+    nav ul {list-style: none; display: flex;}
+    nav ul li {margin-left: 20px;}
+    nav ul li a {
+        color: white; text-decoration: none; padding: 8px 12px; border-radius: 5px;
+        transition: background-color 0.3s;
+    }
+    nav ul li a:hover {background-color: #4CAF50;}
+
+    .landing {
+        height: 300px;
+        background: url('https://images.unsplash.com/photo-1517245386807-bb43f82c33c4') no-repeat center center/cover;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; padding-top: 80px;
+    }
+    .landing h2 {
+        background-color: rgba(0,0,0,0.6); color: white; padding: 20px;
+        border-radius: 10px; font-size: 2rem;
+    }
+
+    .container {
+        max-width: 800px; margin: 30px auto; padding: 20px;
+    }
+
+    .task-form {
+        display: flex; gap: 10px; margin-bottom: 20px;
+    }
+    .task-form input {
+        flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 8px;
+    }
+    .task-form button {
+        padding: 10px 20px; background-color: #4CAF50; color: white;
+        border: none; border-radius: 8px; cursor: pointer;
+    }
+    .task-form button:hover {background-color: #45a049;}
+
+    table {
+        width: 100%; border-collapse: collapse;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.3); border-radius: 8px; overflow: hidden;
+    }
+    th, td {
+        padding: 10px; text-align: center; border-bottom: 1px solid #ddd;
+    }
+    th {background-color: #4CAF50; color: white;}
+    tr:hover {background-color: #f1f1f1;}
+    .btn {
+        padding: 5px 10px; border: none; border-radius: 5px; cursor: pointer;
+    }
+    .start-btn {background-color: #2196F3; color: white;}
+    .stop-btn {background-color: #f44336; color: white;}
+    .delete-btn {background-color: gray; color: white;}
+</style>
+</head>
+<body>
+
+<nav>
+    
+    <h1>Time Tracking System</h1>
+    <ul>
+        <li><a href="#landing">Home</a></li>
+        <li><a href="#tracker">Tracker</a></li>
+    </ul>
+</nav>
+
+<section class="landing" id="landing">
+    <h2>Track, Manage & Analyze Your Time Efficiently</h2>
+</section>
+
+<div class="container" id="tracker">
+    <form class="task-form" id="taskForm">
+        <input type="text" id="taskName" placeholder="Enter Task Name" required>
+        <button type="submit">Add Task</button>
+    </form>
+
+    <table id="taskTable">
+        <thead>
+            <tr>
+                <th>Task</th>
+                <th>Time Spent</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+<script>
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+    let timers = {};
+
+    function saveTasks() {
+        localStorage.setItem("tasks", JSON.stringify(tasks));
+    }
+
+    function renderTasks() {
+        let tbody = document.querySelector("#taskTable tbody");
+        tbody.innerHTML = "";
+        tasks.forEach((task, index) => {
+            let tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td>${task.name}</td>
+                <td>${formatTime(task.time)}</td>
+                <td>
+                    ${task.running 
+                        ? `<button class="btn stop-btn" onclick="stopTask(${index})">Stop</button>` 
+                        : `<button class="btn start-btn" onclick="startTask(${index})">Start</button>`}
+                    <button class="btn delete-btn" onclick="deleteTask(${index})">Delete</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function formatTime(seconds) {
+        let h = Math.floor(seconds / 3600).toString().padStart(2, "0");
+        let m = Math.floor((seconds % 3600) / 60).toString().padStart(2, "0");
+        let s = (seconds % 60).toString().padStart(2, "0");
+        return `${h}:${m}:${s}`;
+    }
+
+    function startTask(index) {
+        tasks[index].running = true;
+        tasks[index].lastStart = Date.now();
+        timers[index] = setInterval(() => {
+            tasks[index].time++;
+            renderTasks();
+            saveTasks();
+        }, 1000);
+        saveTasks();
+        renderTasks();
+    }
+
+    function stopTask(index) {
+        tasks[index].running = false;
+        clearInterval(timers[index]);
+        saveTasks();
+        renderTasks();
+    }
+
+    function deleteTask(index) {
+        stopTask(index);
+        tasks.splice(index, 1);
+        saveTasks();
+        renderTasks();
+    }
+
+    document.getElementById("taskForm").addEventListener("submit", function(e) {
+        e.preventDefault();
+        let name = document.getElementById("taskName").value.trim();
+        if (name) {
+            tasks.push({name: name, time: 0, running: false});
+            saveTasks();
+            renderTasks();
+            document.getElementById("taskName").value = "";
+        }
+    });
+
+    renderTasks();
+</script>
+
+</body>
+</html>
